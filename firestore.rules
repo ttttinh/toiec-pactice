@@ -1,0 +1,78 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.userId;
+    }
+    function isAttemptOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.userId;
+    }
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+          (request.auth.token.email == "ttttinh.work@gmail.com" && request.auth.token.email_verified == true));
+    }
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+    function isValidTest(data) {
+      return data.keys().hasAll(['id', 'title', 'createdAt', 'userId', 'questions']) &&
+             data.id is string && data.title is string && data.title.size() < 200 &&
+             data.createdAt is number && data.userId == request.auth.uid &&
+             data.questions is list && data.questions.size() <= 200;
+    }
+
+    function isValidAttempt(data) {
+      return data.keys().hasAll(['id', 'testId', 'userId', 'score', 'totalQuestions', 'timeSpent', 'answers', 'completedAt']) &&
+             data.id is string && data.testId is string && data.userId == request.auth.uid &&
+             data.score is number && data.totalQuestions is number &&
+             data.timeSpent is number && data.answers is map &&
+             data.completedAt is number;
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email']) &&
+             data.uid == request.auth.uid &&
+             isValidEmail(data.email);
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && isValidUser(request.resource.data);
+      allow update: if isOwner(userId) && isValidUser(request.resource.data) && 
+                      request.resource.data.uid == resource.data.uid;
+    }
+
+    match /tests/{testId} {
+      allow read: if isAuthenticated() && (resource.data.isPublic == true || isDocOwner() || isAdmin());
+      allow create: if isAuthenticated() && isValidTest(request.resource.data);
+      allow update: if isAuthenticated() && isDocOwner() && isValidTest(request.resource.data) &&
+                      request.resource.data.userId == resource.data.userId;
+      allow delete: if isAuthenticated() && (isDocOwner() || isAdmin());
+    }
+
+    match /attempts/{attemptId} {
+      allow read: if isAuthenticated() && (isAttemptOwner() || isAdmin());
+      allow create: if isAuthenticated() && isValidAttempt(request.resource.data);
+      allow update: if isAuthenticated() && isAttemptOwner() && isValidAttempt(request.resource.data) &&
+                      request.resource.data.userId == resource.data.userId;
+      allow delete: if isAuthenticated() && (isAttemptOwner() || isAdmin());
+    }
+  }
+}

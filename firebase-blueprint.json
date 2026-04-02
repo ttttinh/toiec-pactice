@@ -1,0 +1,85 @@
+{
+  "entities": {
+    "Test": {
+      "title": "TOEIC Test",
+      "description": "A TOEIC reading test containing 100 questions.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "createdAt": { "type": "number" },
+        "userId": { "type": "string" },
+        "questions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "string" },
+              "part": { "type": "number" },
+              "text": { "type": "string" },
+              "options": {
+                "type": "object",
+                "properties": {
+                  "A": { "type": "string" },
+                  "B": { "type": "string" },
+                  "C": { "type": "string" },
+                  "D": { "type": "string" }
+                }
+              },
+              "correctAnswer": { "type": "string" },
+              "explanation": { "type": "string" },
+              "category": { "type": "string" },
+              "passage": { "type": "string" }
+            }
+          }
+        }
+      },
+      "required": ["id", "title", "createdAt", "userId", "questions"]
+    },
+    "TestAttempt": {
+      "title": "Test Attempt",
+      "description": "A record of a user's attempt at a specific test.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "testId": { "type": "string" },
+        "userId": { "type": "string" },
+        "score": { "type": "number" },
+        "totalQuestions": { "type": "number" },
+        "timeSpent": { "type": "number" },
+        "answers": { "type": "object" },
+        "feedback": { "type": "string" },
+        "completedAt": { "type": "number" }
+      },
+      "required": ["id", "testId", "userId", "score", "totalQuestions", "timeSpent", "answers", "completedAt"]
+    },
+    "User": {
+      "title": "User Profile",
+      "description": "Basic user profile information.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["uid", "email"]
+    }
+  },
+  "firestore": {
+    "/tests/{testId}": {
+      "schema": "Test",
+      "description": "Collection of all toeic tests."
+    },
+    "/attempts/{attemptId}": {
+      "schema": "TestAttempt",
+      "description": "Collection of all test attempts."
+    },
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "Collection of user profile data."
+    }
+  }
+}
